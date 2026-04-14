@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>MechaniApp · Tu taller mecánico de confianza</title>
+  <!-- Google Fonts + Font Awesome 6 -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- SDKs de Integración (Placeholders) -->
+  <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script defer src="https://sdk.mercadopago.com/js/v2"></script>
+  <script defer src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&libraries=places"></script>
+
+  <style>
+    :root {
+      --primary-color: #ff4d00; /* Naranja eléctrico industrial */
+      --primary-hover: #ff6622;
+      --dark-bg: #0d0d0d; /* Negro profundo industrial */
+      --card-bg: #1a1a1a; /* Gris acero oscuro */
+      --text-main: #e0e0e0;
+      --text-muted: #a0a0a0;
+      --accent-silver: #c0c0c0;
+      --chrome-gradient: linear-gradient(180deg, #e0e0e0 0%, #888888 100%);
+      --metallic-gradient: linear-gradient(135deg, #2c2c2c 0%, #1a1a1a 100%);
+      --white: #f0f0f0;
+      --radius-lg: 32px;
+      --radius-xl: 56px;
+      --transition: all 0.3s ease;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+    body {
+      background: radial-gradient(circle at center, #232323 0%, #050505 100%);
+      min-height: 100vh;
+      padding: 20px;
+      color: var(--text-main);
+    }
+
+    /* Contenedor principal estilo app */
+    .app-wrapper {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: rgba(15, 15, 15, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.9);
+      overflow: hidden;
+      transition: var(--transition);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Header llamativo */
+    .app-header {
+      background: linear-gradient(180deg, #151515 0%, #050505 100%);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      border-bottom: 4px solid var(--primary-color);
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-icon {
+      background: #ffffff;
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+      border: 2px solid var(--primary-color);
+    }
+    
+    .logo-icon svg {
+      width: 32px;
+      height: 32px;
+    }
+
+    .logo-text h1 {
+      color: var(--white);
+      font-size: 1.9rem;
+      letter-spacing: -0.5px;
+      font-weight: 800;
+    }
+
+    .logo-text p {
+      color: var(--primary-color);
+      font-weight: 500;
+      font-size: 0.8rem;
+    }
+
+    /* Módulo usuario / login */
+    .user-card {
+      background: #222;
+      padding: 6px 20px 6px 12px;
+      border-radius: 60px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      cursor: pointer;
+      transition: var(--transition);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .user-card:hover {
+      background: #333;
+      transform: scale(1.02);
+    }
+
+    .avatar-circle {
+      background: var(--chrome-gradient);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      color: #111;
+      font-weight: bold;
+    }
+
+    .user-details span {
+      color: var(--white);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .user-details small {
+      color: var(--primary-color);
+      font-size: 0.7rem;
+    }
+
+    /* Navegación de módulos activos */
+    .nav-tabs {
+      background: #111;
+      padding: 0 2rem;
+      display: flex;
+      gap: 5px;
+      border-bottom: 1px solid #333;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 1rem 1.3rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #888;
+      cursor: pointer;
+      transition: var(--transition);
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+    }
+
+    .tab-btn i {
+      font-size: 1.2rem;
+    }
+
+    .tab-btn.active {
+      color: var(--primary-color);
+      border-bottom-color: var(--primary-color);
+      background: rgba(255, 77, 0, 0.1);
+    }
+
+    /* Map Container */
+    #map-canvas { height: 300px; width: 100%; border-radius: 24px; margin-bottom: 20px; background: #222; border: 1px solid #333; }
+
+    /* Estilos para el Módulo de Pagos */
+    .payment-methods-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .payment-method-card {
+      background: #252525;
+      border: 2px solid #333;
+      border-radius: 20px;
+      padding: 15px;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .payment-method-card:hover, .payment-method-card.active {
+      border-color: var(--primary-color);
+      background: #333;
+      transform: translateY(-3px);
+    }
+    .payment-method-card i { font-size: 1.5rem; color: var(--primary-color); }
+
+    .main-panel {
+      padding: 2rem 2rem 1.8rem;
+    }
+
+    /* banner del proyecto */
+    .proyecto-banner {
+      background: linear-gradient(95deg, #1e1e1e, #2a2a2a);
+      border-radius: 36px;
+      padding: 18px 24px;
+      margin-bottom: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      border-left: 8px solid var(--primary-color);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .badge-mechanic {
+      background: var(--primary-hover);
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-weight: 800;
+      color: #000;
+      font-size: 0.8rem;
+      box-shadow: 0 0 15px var(--primary-color);
+    }
+
+    /* Grid de talleres */
+    .workshop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 28px;
+      margin-top: 20px;
+    }
+
+    .workshop-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 15px 30px -12px rgba(0, 0, 0, 0.5);
+      transition: var(--transition);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .workshop-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 25px 35px -14px rgba(0, 0, 0, 0.7);
+    }
+
+    .card-top {
+      background: #252525;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #333;
+    }
+
+    .stars-rating {
+      color: #f5a623;
+      font-weight: 700;
+      background: #111;
+      padding: 4px 12px;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      border: 1px solid #333;
+    }
+
+    .card-body {
+      padding: 1.3rem;
+    }
+
+    .workshop-name {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--white);
+    }
+
+    .specialty-tag {
+      background: #333;
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 40px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--accent-silver);
+      margin: 10px 0 8px;
+    }
+
+    .distance-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #4ade80;
+      margin-bottom: 10px;
+    }
+
+    .desc-text {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin: 10px 0;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .btn-primary {
+      background: var(--primary-color);
+      border: none;
+      padding: 8px 18px;
+      border-radius: 40px;
+      color: var(--white);
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--primary-color);
+      padding: 8px 18px;
+      border-radius: 40px;
+      font-weight: 700;
+      color: var(--primary-color);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-outline:hover, .btn-primary:hover {
+      transform: scale(0.96);
+      opacity: 0.9;
+    }
+
+    /* Chat Floating Widget */
+    .chat-widget {
+      position: fixed;
+      bottom: 100px;
+      right: 30px;
+      width: 60px; height: 60px;
+      background: var(--primary-color);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 1.5rem;
+      cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      z-index: 1000;
+      transition: var(--transition);
+    }
+    .chat-widget:hover { transform: scale(1.1); background: var(--dark-bg); }
+
+    /* AI Assistant Module */
+    .ai-box {
+      background: linear-gradient(135deg, #111 0%, #222 100%);
+      color: white;
+      padding: 25px;
+      border-radius: 32px;
+      border: 1px solid #444;
+    }
+
+    /* Modal login */
+    .modal-login {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+
+    .modal-content {
+      background: #1a1a1a;
+      color: white;
+      max-width: 420px;
+      width: 90%;
+      border-radius: 48px;
+      padding: 2rem;
+      text-align: center;
+      animation: fadeUp 0.25s ease;
+    }
+
+    @keyframes fadeUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .input-field {
+      margin: 1.2rem 0;
+      text-align: left;
+    }
+
+    .input-field input {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 15px;
+      border: 1px solid #333;
+      background: #111;
+      color: white;
+      font-size: 1rem;
+    }
+
+    .social-login {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 15px;
+    }
+    .social-btn { padding: 10px; border-radius: 50%; border: 1px solid #333; background: #222; color: white; cursor: pointer; width: 45px; }
+
+    .toast-message {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--dark-bg);
+      color: #ffdd99;
+      padding: 12px 28px;
+      border-radius: 50px;
+      font-weight: 600;
+      z-index: 2200;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    footer {
+      background: var(--dark-bg);
+      color: #888;
+      text-align: center;
+      padding: 1rem;
+      font-size: 0.75rem;
+    }
+
+    @media (max-width: 700px) {
+      .app-header { flex-direction: column; text-align: center; }
+      .user-card { justify-content: center; }
+      .main-panel { padding: 1.5rem; }
+    }
+
+    /* Chat Window Styles */
+    .chat-container {
+      background: #1a1a1a;
+      border: 1px solid #333;
+    }
+    .chat-header-ui {
+      background: #000;
+      border-bottom: 2px solid var(--primary-color);
+    }
+    .chat-messages-ui {
+      background: #111;
+    }
+    .chat-bubble.user { background: #333; color: white; }
+    .chat-bubble.bot { background: var(--primary-color); color: white; }
+    .chat-input-ui { background: #000; border-top: 1px solid #333; }
+    .chat-input-ui input { background: #1a1a1a; color: white; border: 1px solid #333; }
+
+    /* Notificaciones Styles */
+    .notif-item {
+      background: #1a1a1a;
+      border: 1px solid #333;
+    }
+    .notif-item:hover { border-color: var(--primary-color); background: #222; }
+    .notif-icon { background: #222; color: var(--primary-color); }
+    .notif-title { color: var(--white); }
+    .notif-desc { color: var(--text-muted); }
+    .status-badge { background: #333; color: var(--text-main); }
+    .status-pendiente { background: rgba(255, 77, 0, 0.2); color: var(--primary-color); }
+    .status-completado { background: rgba(74, 222, 128, 0.2); color: #4ade80; }
+
+    /* Sugerencias Estilos Mejorados */
+    .feedback-chip {
+      background: #222;
+      border: 1px solid #333;
+      padding: 8px 16px;
+      border-radius: 40px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: var(--transition);
+      color: var(--text-muted);
+    }
+    .feedback-chip.active {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+    .clickable-star.hover { color: var(--primary-hover) !important; }
+
+    hr { border: 0; border-top: 1px solid #333; }
+
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+  <header class="app-header">
+    <div class="logo-area">
+      <div class="logo-icon" aria-hidden="true">
+        <!-- Logo Improved: Llanta + Tuerca -->
+        <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="100" cy="100" r="92" fill="#FFFFFF" stroke="#111" stroke-width="3"/>
+          <circle cx="100" cy="100" r="82" fill="#111" stroke="#FFFFFF" stroke-width="2.5"/>
+          <circle cx="100" cy="100" r="68" fill="#FFFFFF" stroke="#111" stroke-width="2"/>
+          <g stroke="#111" stroke-width="3.5" stroke-linecap="round"><line x1="100" y1="32" x2="100" y2="48"/><line x1="100" y1="152" x2="100" y2="168"/><line x1="32" y1="100" x2="48" y2="100"/><line x1="152" y1="100" x2="168" y2="100"/></g>
+          <polygon points="100,55 124,70 124,100 124,130 100,145 76,130 76,100 76,70" fill="#111" stroke="#FFFFFF" stroke-width="2.5" />
+          <circle cx="100" cy="100" r="18" fill="#FFFFFF" stroke="#111" stroke-width="3"/><circle cx="100" cy="100" r="8" fill="#111" />
+        </svg>
+      </div>
+      <div class="logo-text">
+        <h1>Mechani<span style="font-weight: 300; color: var(--accent-silver);">App</span></h1>
+        <p>🔧 taller inteligente · geolocalización · diagnóstico · pago digital</p>
+      </div>
+    </div>
+    <div class="user-card" id="userAccountBtn">
+      <div class="avatar-circle" id="avatarIcon"><i class="fas fa-user-astronaut"></i></div>
+      <div class="user-details">
+        <span id="userNameDisplay">Invitado</span><br>
+        <small id="userRoleSpan">inicia sesión</small>
+      </div>
+      <i class="fas fa-chevron-down" style="color:#ffaa33;"></i>
+    </div>
+  </header>
+
+  <nav class="nav-tabs" id="mainNav">
+    <button class="tab-btn active" data-module="cerca"><i class="fas fa-map-marker-alt"></i> Cerca de ti</button>
+    <button class="tab-btn" data-module="especialidades"><i class="fas fa-tools"></i> Especialidades</button>
+    <button class="tab-btn" data-module="historial"><i class="fas fa-history"></i> Historial digital</button>
+    <button class="tab-btn" data-module="ai-diagnostico"><i class="fas fa-robot"></i> IA Diagnóstico</button>
+    <button class="tab-btn" data-module="notificaciones"><i class="fas fa-bell"></i> Notificaciones</button>
+    <button class="tab-btn" data-module="sugerencias"><i class="fas fa-star-of-life"></i> Sugerencias +⭐</button>
+  </nav>
+
+  <main class="main-panel" id="mainPanel">
+    <div class="proyecto-banner">
+      <div>
+        <i class="fas fa-microchip" style="font-size: 2rem; color:var(--primary-color);"></i> 
+        <strong>MechaniApp · Hub Automotriz</strong><br>
+        📍 Geolocalización · 🔍 Diagnóstico asistido · 💳 Pagos integrados · 🔔 Notificaciones
+      </div>
+      <div class="badge-mechanic"><i class="fas fa-robot"></i> + APIs inteligentes</div>
+    </div>
+    <div id="dynamicContent"></div>
+  </main>
+
+  <!-- Chat Flotante -->
+  <div class="chat-widget" id="chatBtn" title="Chat con mecánico">
+    <i class="fas fa-comment-dots"></i>
+  </div>
+
+  <!-- Ventana de Chat UI -->
+  <div class="chat-container" id="chatContainer">
+    <div class="chat-header-ui">
+      <span><i class="fas fa-robot"></i> MechaniChat</span>
+      <i class="fas fa-times" id="closeChatUI" style="cursor:pointer;"></i>
+    </div>
+    <div class="chat-messages-ui" id="chatMessages"></div>
+    <div class="chat-input-ui">
+      <input type="text" id="chatInputText" placeholder="Escribe un mensaje...">
+      <button class="btn-primary" id="sendChatMsgBtn" style="padding: 8px;"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </div>
+
+  <footer>
+    <i class="fas fa-car-side"></i> MechaniApp 2025 - Hub Automotriz Inteligente · Bogota, COL
+  </footer>
+</div>
+
+<div id="loginModal" class="modal-login">
+  <div class="modal-content">
+    <i class="fas fa-id-card" style="font-size: 3rem; color:var(--primary-color);"></i>
+    <h3 style="margin: 10px 0;">Accede a tu perfil</h3>
+    <div class="input-field">
+      <label for="loginUser" style="display:none;">Usuario</label>
+      <input type="text" id="loginUser" placeholder="Nombre o correo" value="andres_mecanico">
+    </div>
+    <div class="input-field">
+      <label for="loginPass" style="display:none;">Contraseña</label>
+      <input type="password" id="loginPass" placeholder="Contraseña" value="demo123">
+    </div>
+    <button class="btn-primary" id="doLoginBtn" style="width:100%; justify-content:center;"><i class="fas fa-key"></i> Ingresar a MechaniApp</button>
+    <div class="social-login">
+      <button class="social-btn" title="Google Login" onclick="App.socialAuth('Google')"><i class="fab fa-google"></i></button>
+      <button class="social-btn" title="Facebook Login" onclick="App.socialAuth('Facebook')"><i class="fab fa-facebook-f"></i></button>
+    </div>
+    <p style="margin-top: 15px; font-size:12px;">🔧 Demo: cualquier usuario — rol cliente o taller (según nombre)</p>
+    <button id="closeModalBtn" style="background:none; border:none; margin-top: 12px; cursor:pointer; font-weight:600;">Cerrar</button>
+  </div>
+</div>
+
+<!-- MODAL DE PAGOS MULTI-MÉTODO -->
+<div id="paymentModal" class="modal-login">
+  <div class="modal-content" style="max-width: 500px;">
+    <i class="fas fa-wallet" style="font-size: 3rem; color:var(--primary-color);"></i>
+    <h3 style="margin: 10px 0;">Finalizar Pago</h3>
+    <p id="paymentTarget" style="font-size: 0.9rem; font-weight: 700; color: var(--text-muted);"></p>
+    
+    <div class="payment-methods-grid" id="methodsGrid">
+      <div class="payment-method-card" onclick="App.selectPaymentMethod('card')">
+        <i class="fas fa-credit-card"></i> Tarjetas
+      </div>
+      <div class="payment-method-card" onclick="App.selectPaymentMethod('nequi')">
+        <i class="fas fa-mobile-alt"></i> Nequi
+      </div>
+      <div class="payment-method-card" onclick="App.selectPaymentMethod('daviplata')">
+        <i class="fas fa-university"></i> Daviplata
+      </div>
+      <div class="payment-method-card" onclick="App.selectPaymentMethod('addi')">
+        <i class="fas fa-plus-circle"></i> Addi
+      </div>
+      <div class="payment-method-card" onclick="App.selectPaymentMethod('efectivo')">
+        <i class="fas fa-money-bill-wave"></i> Efectivo
+      </div>
+    </div>
+
+    <div id="paymentFormContainer" style="display:none; margin-top: 20px; text-align: left; background: #f9f9f9; padding: 20px; border-radius: 24px;">
+      <!-- Aquí se inyectan los campos dinámicamente -->
+    </div>
+
+    <button class="btn-primary" id="confirmPaymentBtn" style="width:100%; justify-content:center; margin-top: 20px; display:none;"><i class="fas fa-check-circle"></i> Confirmar y Pagar</button>
+    <button onclick="document.getElementById('paymentModal').style.display='none'" style="background:none; border:none; margin-top: 15px; cursor:pointer; font-weight:600; color: #888;">Cancelar transacción</button>
+  </div>
+</div>
+
+<script>
+  const talleres = [
+    { id: 1, nombre: "MecanCenter Norte", especialidad: "Mecánica general y frenos", distanciaKm: 0.6, tipoMeca: "Preventiva / Correctiva", repuestos: "Originales", descripcion: "Diagnóstico con escáner, atención rápida y garantía.", estrellas: 4.8, opiniones: 213, ubicacion: "Cerca a tu zona" },
+    { id: 2, nombre: "DieselPro Bogotá", especialidad: "Motores Diésel & Turbo", distanciaKm: 1.3, tipoMeca: "Diésel pesado", repuestos: "Originales y certificados", descripcion: "Especialistas en inyección, escáner Bosch.", estrellas: 4.9, opiniones: 98 },
+    { id: 3, nombre: "AutoElite Eléctricos", especialidad: "Sistemas eléctricos / Sensores", distanciaKm: 2.0, tipoMeca: "Electrónica automotriz", repuestos: "Garantía original", descripcion: "Fallas de centralita, airbag, sensores ABS.", estrellas: 4.7, opiniones: 176 },
+    { id: 4, nombre: "LubriExpress", especialidad: "Cambio aceite y filtros", distanciaKm: 0.3, tipoMeca: "Mantenimiento ligero", repuestos: "Filtros originales", descripcion: "Revisión de 22 puntos, aceites certificados.", estrellas: 4.6, opiniones: 402 },
+    { id: 5, nombre: "High End Motors", especialidad: "Alta gama (BMW/Audi/Mercedes)", distanciaKm: 2.9, tipoMeca: "Alta gama", repuestos: "Importados originales", descripcion: "Scanner de fábrica, técnicos certificados.", estrellas: 5.0, opiniones: 67 },
+    { id: 6, nombre: "Taller Rápido 24/7", especialidad: "Mecánica express y llantas", distanciaKm: 0.9, tipoMeca: "Urgencias", repuestos: "Alternativos y originales", descripcion: "Atención nocturna, alineación y balanceo.", estrellas: 4.4, opiniones: 301 }
+  ];
+
+  const notificacionesData = [
+    { id: 1, taller: "MecanCenter Norte", tipo: "Mensaje", texto: "Tu vehículo Renault Logan ya está listo para ser retirado.", fecha: "Hace 15 min", icono: "fa-comment-dots", status: "completado" },
+    { id: 2, taller: "DieselPro Bogotá", tipo: "Cotización", texto: "Nueva cotización disponible para: Limpieza de inyectores ($320,000 COP).", fecha: "Hace 2 horas", icono: "fa-file-invoice-dollar", status: "pendiente" },
+    { id: 3, taller: "AutoElite Eléctricos", tipo: "Cita", texto: "Confirmación de cita para el 10 de Marzo a las 08:30 AM.", fecha: "Hace 5 horas", icono: "fa-calendar-check", status: "completado" },
+    { id: 4, taller: "LubriExpress", tipo: "Promoción", texto: "¡20% de descuento en tu próximo cambio de aceite sintético!", fecha: "Ayer", icono: "fa-percentage", status: "" }
+  ];
+
+  // --- CONFIGURACIÓN DE APIS EXTERNAS ---
+  const MERCADOPAGO_PUBLIC_KEY = 'YOUR_MERCADOPAGO_PUBLIC_KEY'; // ¡IMPORTANTE! Reemplaza con tu clave pública de Mercado Pago
+
+  // Utilidades Globales
+  function renderStars(rating) {
+    const full = Math.floor(rating);
+    const half = (rating % 1) >= 0.5;
+    let stars = '';
+    for (let i = 0; i < full; i++) stars += '<i class="fas fa-star"></i>';
+    if (half) stars += '<i class="fas fa-star-half-alt"></i>';
+    let empty = 5 - full - (half ? 1 : 0);
+    for (let i = 0; i < empty; i++) stars += '<i class="far fa-star"></i>';
+    return stars;
+  }
+
+  const App = {
+    userSession: {
+      logged: false,
+      name: "Invitado",
+      role: "Sin autenticar"
+    },
+    activeModuleTab: "cerca",
+    aiTypingInterval: null,
+    selectedTaller: null,
+
+    init() {
+      this.cacheDOM();
+      this.bindEvents();
+      this.initFirebase();
+      this.render();
+      this.updateUI();
+      this.initServices();
+    },
+
+    initFirebase() {
+      const firebaseConfig = { apiKey: "AIzaSy...", authDomain: "mechaniapp.firebaseapp.com" };
+      if (typeof firebase !== 'undefined') {
+        firebase.initializeApp(firebaseConfig);
+        // Listener de autenticación real
+        firebase.auth().onAuthStateChanged((user) => {
+          if (user) {
+            this.userSession = { logged: true, name: user.displayName || user.email, role: "Usuario" };
+            this.updateUI();
+          }
+        });
+      }
+    },
+
+    initServices() {
+      this.trackEvent("App_Start");
+      setTimeout(() => {
+        showToastMsg("🔔 Notificación: Tienes 2 nuevas cotizaciones cerca de ti", 5000);
+      }, 3000);
+    },
+
+    renderCerca(container) {
+      const talleresCerca = [...talleres].sort((a, b) => a.distanciaKm - b.distanciaKm);
+      container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+          <h3><i class="fas fa-location-dot"></i> Talleres más cercanos a tu ubicación</h3>
+          <span style="background:#eef2ff; padding:6px 12px; border-radius:30px;"><i class="fas fa-satellite-dish"></i> GPS activo</span>
+        </div>
+        <div id="map-canvas"></div> <!-- Punto 1 y 7: Google Maps API -->
+        <p style="margin: 12px 0 18px 0;">🔎 Encuentra talleres confiables más rápido, reduce tiempo de búsqueda y transparencia en el servicio.</p>
+        <div class="workshop-grid">
+          ${talleresCerca.map(t => `
+            <div class="workshop-card">
+              <div class="card-top">
+                <div class="stars-rating">${renderStars(t.estrellas)} ${t.estrellas}</div>
+                <div><i class="fas fa-comment"></i> ${t.opiniones} reseñas</div>
+              </div>
+              <div class="card-body">
+                <div class="workshop-name">${t.nombre}</div>
+                <div class="specialty-tag"><i class="fas fa-microchip"></i> ${t.especialidad}</div>
+                <div class="distance-info"><i class="fas fa-map-pin"></i> a ${t.distanciaKm} km · ${t.tipoMeca}</div>
+                <div class="desc-text">${t.descripcion} 🔩 Repuestos: ${t.repuestos}</div>
+                <div class="btn-group" data-taller="${t.nombre}">
+                  <button class="btn-primary action-agendar"><i class="fas fa-calendar-alt"></i> Agendar cita</button>
+                  <button class="btn-outline action-pay"><i class="fas fa-credit-card"></i> Pagar</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="margin-top: 25px; background:#eef2ff; border-radius: 28px; padding: 14px; font-size:0.85rem;">
+          <i class="fas fa-globe-americas"></i> <strong>API de geolocalización:</strong> Integración con Google Maps / Apple Maps para mostrar rutas rápidas y distancias exactas.
+        </div>
+      `;
+      this.initMap();
+    },
+
+    initMap() {
+      const mapDiv = document.getElementById('map-canvas');
+      if (mapDiv && typeof google !== 'undefined' && google.maps) {
+        // Punto 1 y 7: Google Maps con marcadores reales
+        const map = new google.maps.Map(mapDiv, {
+          center: { lat: 4.6097, lng: -74.0817 }, 
+          zoom: 14,
+          styles: [{ "featureType": "all", "elementType": "labels.text.fill", "color": "#ffffff" }]
+        });
+        talleres.forEach(t => {
+          const marker = new google.maps.Marker({
+            position: { lat: 4.6097 + (Math.random() - 0.5) * 0.02, lng: -74.0817 + (Math.random() - 0.5) * 0.02 },
+            map, title: t.nombre, icon: 'https://maps.google.com/mapfiles/ms/icons/orange-dot.png'
+          });
+        });
+      } else if (mapDiv) {
+        mapDiv.innerHTML = '<div style="display:flex; height:100%; align-items:center; justify-content:center; color:#666; background:#e9edf2; border-radius:24px;"><i class="fas fa-map-marked-alt"></i> &nbsp; [Mapa activo: Conecta tu Google Maps API Key]</div>';
+      }
+    },
+
+    renderEspecialidades(container) {
+      container.innerHTML = `
+        <h3><i class="fas fa-wrench"></i> Especialidades mecánicas y tipo de taller</h3>
+        <p>Saber qué tipo de mecánica se realiza, repuestos originales y especialidades certificadas.</p>
+        <div class="workshop-grid">
+          ${talleres.map(t => `
+            <div class="workshop-card">
+              <div class="card-top"><span>🔧 ${t.especialidad}</span><span>⭐ ${t.estrellas}</span></div>
+              <div class="card-body">
+                <h4>${t.nombre}</h4>
+                <p><i class="fas fa-cogs"></i> <strong>Tipo:</strong> ${t.tipoMeca}</p>
+                <p><i class="fas fa-oil-can"></i> <strong>Repuestos:</strong> ${t.repuestos}</p>
+                <button class="btn-primary btn-info-taller" data-info="Opiniones destacadas: ${t.opiniones} valoraciones positivas.">
+                  <i class="fas fa-star"></i> Ver opiniones
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    },
+
+    renderHistorial(container) {
+      container.innerHTML = `
+        <div style="background: white; border-radius: 36px; padding: 1.8rem;">
+          <h3><i class="fas fa-folder-open"></i> Historial digital de reparaciones</h3>
+          <p><strong>Beneficio para taller y usuario:</strong> órdenes de trabajo, seguimiento de vehículos, fechas de servicio, todo en la nube.</p>
+          <div style="background:#faf7f0; border-radius: 28px; padding: 20px; margin: 20px 0;">
+            <i class="fas fa-car"></i> <strong>Vehículo: Renault Logan (PLG-789)</strong><br>
+            🛠️ 15/02/2025 - Cambio de pastillas de freno y aceite (MecanCenter Norte) - Completado <br>
+            🛠️ 28/01/2025 - Diagnóstico eléctrico (AutoElite Eléctricos) - Finalizado con éxito <br>
+            📅 Próxima: 10/03/2025 - Revisión de inyectores en DieselPro <br>
+            <hr style="margin:12px 0;">
+            <i class="fas fa-chart-line"></i> Estado actual de tu vehículo: <strong>En mantenimiento preventivo</strong> - notificaciones push via API.
+          </div>
+          <button class="btn-primary action-full-history"><i class="fas fa-database"></i> Ver historial completo</button>
+          <p style="margin-top: 20px;"><i class="fas fa-cloud-upload-alt"></i> Digitalización del sector mecánico: integración cliente-mecánico-servicio.</p>
+        </div>
+      `;
+    },
+
+    renderAI(container) {
+      if (this.aiTypingInterval) clearInterval(this.aiTypingInterval);
+      
+      container.innerHTML = `
+        <div class="ai-box">
+          <div style="display:flex; align-items:center; gap:15px; margin-bottom:20px;">
+            <div class="logo-icon" style="width:50px; height:50px; font-size:1.5rem;">
+              <i class="fas fa-robot"></i>
+            </div>
+            <div>
+              <h3 style="margin:0;">MechaniBot AI Assistant</h3>
+              <p style="color:#94a3b8; font-size:0.85rem; margin:0;">Diagnóstico experto basado en síntomas y modelos predictivos</p>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-bottom:15px;">
+            <div style="text-align:left;">
+              <label style="color:#94a3b8; font-size:0.75rem; display:block; margin-bottom:5px;">Vehículo (Marca/Modelo)</label>
+              <input type="text" id="aiVehicle" placeholder="Ej: Mazda 3" style="width:100%; background:#0f172a; color:white; border:1px solid #334155; padding:10px 15px; border-radius:15px; outline:none;">
+            </div>
+            <div style="text-align:left;">
+              <label style="color:#94a3b8; font-size:0.75rem; display:block; margin-bottom:5px;">Año</label>
+              <input type="number" id="aiYear" placeholder="Ej: 2020" style="width:100%; background:#0f172a; color:white; border:1px solid #334155; padding:10px 15px; border-radius:15px; outline:none;">
+            </div>
+          </div>
+
+          <div style="text-align:left; margin-bottom:20px;">
+            <label style="color:#94a3b8; font-size:0.75rem; display:block; margin-bottom:5px;">¿Qué síntomas presenta tu vehículo?</label>
+            <textarea id="aiInput" placeholder="Describe ruidos, vibraciones o comportamientos extraños..." style="width:100%; background:#0f172a; color:white; border:1px solid #334155; padding:15px; border-radius:15px; min-height:100px; outline:none; resize:none;"></textarea>
+          </div>
+
+          <button class="btn-primary" style="width:100%; justify-content:center; padding:14px; font-size:1rem;" id="askAI">
+            <i class="fas fa-wand-magic-sparkles"></i> Analizar con Inteligencia Artificial
+          </button>
+
+          <div id="aiResponse" style="margin-top:25px; padding:20px; border-radius:24px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); display:none;">
+            <div id="aiLoading" style="text-align:center; padding:20px;">
+              <i class="fas fa-circle-notch fa-spin" style="font-size:2rem; color:var(--primary-color);"></i>
+              <p style="margin-top:15px; font-size:0.9rem; color:#94a3b8;">Consultando base de conocimientos técnica...</p>
+            </div>
+            <div id="aiResult" style="display:none;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <span style="background:rgba(34,197,94,0.2); color:#4ade80; padding:4px 12px; border-radius:20px; font-size:0.75rem; font-weight:700;">Precisión estimada: <span id="aiProb">--</span>%</span>
+                <span style="font-size:0.75rem; color:#94a3b8;"><i class="far fa-check-circle"></i> Verificado</span>
+              </div>
+              <h4 style="color:var(--primary-color); margin-bottom:12px;"><i class="fas fa-search"></i> Diagnóstico Probable:</h4>
+              <p id="aiText" style="font-size:0.95rem; line-height:1.6; color:#e2e8f0; margin-bottom:25px;"></p>
+              
+              <div style="background:rgba(255,140,26,0.1); padding:20px; border-radius:20px; border-left:4px solid var(--primary-color);">
+                <p style="font-size:0.8rem; font-weight:700; color:#94a3b8; margin-bottom:5px; text-transform:uppercase;">Acción Recomendada:</p>
+                <div id="aiTallerRec" style="font-size:1.1rem; font-weight:800; color:white; margin-bottom:15px;"></div>
+                <button class="btn-primary" id="aiBookBtn" style="font-size:0.85rem;"><i class="fas fa-calendar-alt"></i> Agendar revisión técnica</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      document.getElementById('askAI').addEventListener('click', () => {
+        const responseBox = document.getElementById('aiResponse');
+        const loading = document.getElementById('aiLoading');
+        const result = document.getElementById('aiResult');
+        const inputSymptoms = document.getElementById('aiInput').value.trim();
+        const inputVehicle = document.getElementById('aiVehicle').value.trim();
+        const inputYear = document.getElementById('aiYear').value.trim();
+
+        const txt = document.getElementById('aiText');
+
+        if(!inputSymptoms) return showToastMsg("Por favor, describe los síntomas de la falla", 2000);
+
+        responseBox.style.display = 'block';
+        loading.style.display = 'block';
+        result.style.display = 'none';
+
+        setTimeout(() => {
+          loading.style.display = 'none';
+          result.style.display = 'block';
+          
+          const prob = 80 + Math.floor(Math.random() * 18);
+          document.getElementById('aiProb').innerText = prob;
+
+          let responseText = "Analizando datos...";
+          let recommendedTaller = "";
+
+          // Lógica de diagnóstico mejorada basada en palabras clave
+          const symptomsLower = inputSymptoms.toLowerCase();
+          const vehicleInfo = inputVehicle ? `tu ${inputVehicle} ${inputYear ? `(${inputYear})` : ''}` : 'tu vehículo';
+
+          if (symptomsLower.includes("ruido al frenar") || symptomsLower.includes("chillido") || symptomsLower.includes("pedal duro")) {
+            responseText = `Tras analizar los síntomas en ${vehicleInfo}, existe una alta probabilidad de desgaste en las pastillas de freno o discos deformados. 🛑 Por tu seguridad, te recomendamos una inspección inmediata del sistema hidráulico y de frenado.`;
+            recommendedTaller = "MecanCenter Norte";
+          } else if (symptomsLower.includes("pérdida de potencia") || symptomsLower.includes("check engine") || symptomsLower.includes("humo negro")) {
+            responseText = `Los síntomas reportados en ${vehicleInfo} sugieren una falla en el sistema de inyección o sensores del motor. ⚡ Es indispensable realizar un escaneo computarizado para identificar el código de error exacto y evitar daños mayores en el motor.`;
+            recommendedTaller = "DieselPro Bogotá";
+          } else if (symptomsLower.includes("no enciende") || symptomsLower.includes("luces débiles") || symptomsLower.includes("batería")) {
+            responseText = `Para ${vehicleInfo}, este comportamiento suele estar relacionado con la descarga de la batería o fallas en el alternador. 🔋 Te sugerimos una prueba de voltaje para confirmar si el sistema de carga está funcionando correctamente.`;
+            recommendedTaller = "AutoElite Eléctricos";
+          } else if (symptomsLower.includes("vibración") || symptomsLower.includes("suspensión") || symptomsLower.includes("ruido en baches")) {
+            responseText = `Las vibraciones en ${vehicleInfo} pueden ser causadas por amortiguadores vencidos o bujes en mal estado. 🛣️ Una inspección física del tren delantero permitirá determinar qué componente requiere cambio para recuperar el confort y la estabilidad.`;
+            recommendedTaller = "MecanCenter Norte";
+          } else {
+            responseText = `Basado en la descripción para ${vehicleInfo}, los síntomas son variados y sugieren una revisión integral. 🔍 Te recomendamos una inspección general preventiva para identificar la causa raíz de forma precisa.`;
+            recommendedTaller = talleres[Math.floor(Math.random() * talleres.length)].nombre; // Taller aleatorio si no hay coincidencia específica
+          }
+          
+          // Efecto de escritura (Typing effect)
+          let i = 0;
+          txt.innerText = '';
+          this.aiTypingInterval = setInterval(() => {
+            txt.innerText += responseText[i];
+            i++;
+            if(i >= responseText.length) clearInterval(this.aiTypingInterval);
+          }, 15);
+
+          document.getElementById('aiTallerRec').innerText = recommendedTaller;
+          const btn = document.getElementById('aiBookBtn');
+          btn.onclick = () => actionAgendar(recommendedTaller);
+          
+          this.trackEvent("AI_Diagnostic_Detailed_Success");
+        }, 2500);
+      });
+    },
+
+    renderNotificaciones(container) {
+      container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3><i class="fas fa-bell"></i> Bandeja de Notificaciones</h3>
+          <button class="btn-outline" style="padding: 4px 12px; font-size: 0.7rem;" onclick="showToastMsg('Notificaciones marcadas como leídas', 2000)">Marcar todo como leído</button>
+        </div>
+        <p style="margin: 10px 0 20px 0; color: var(--text-muted);">Gestiona tus interacciones, cotizaciones y estados de servicio en tiempo real.</p>
+        
+        <div class="notif-list">
+          ${notificacionesData.map(n => `
+            <div class="notif-item">
+              <div class="notif-icon"><i class="fas ${n.icono}"></i></div>
+              <div class="notif-content">
+                <div class="notif-title">${n.taller} <span style="font-weight:400; color:#888;">· ${n.tipo}</span></div>
+                <div class="notif-desc">${n.texto}</div>
+                <div class="notif-meta">
+                  <span><i class="far fa-clock"></i> ${n.fecha}</span>
+                  ${n.status ? `<span class="status-badge status-${n.status}">${n.status}</span>` : ''}
+                </div>
+              </div>
+              <button class="btn-primary" style="padding: 6px; border-radius: 12px;" onclick="showToastMsg('Abriendo detalles de ${n.tipo}...', 2000)">
+                <i class="fas fa-chevron-right"></i>
+              </button>
+            </div>
+          `).join('')}
+        </div>
+        <div class="proyecto-banner" style="margin-top: 30px; border-left-color: #3b82f6; background: #eff6ff;">
+          <i class="fas fa-info-circle" style="color:#3b82f6;"></i> Las cotizaciones expiran en 48 horas. Asegura tu precio agendando la cita pronto.
+        </div>
+      `;
+    },
+
+    renderSugerencias(container) {
+      container.innerHTML = `
+        <div class="ai-box">
+          <h3 style="margin-bottom:15px;"><i class="fas fa-comment-alt"></i> Tu opinión nos hace mejores</h3>
+          <p style="color:var(--text-muted); font-size:0.9rem;">Califica tu experiencia, menciona al taller y ayúdanos a mantener la calidad en la red de MechaniApp.</p>
+          
+          <div style="background:rgba(255,255,255,0.03); padding:25px; border-radius:24px; border:1px solid #333; margin: 20px 0;">
+            <label style="color:var(--primary-color); font-weight:700; font-size:0.85rem; text-transform:uppercase;">1. Nombre del Taller</label>
+            <input list="talleres-list" id="sugerenciaTaller" placeholder="Busca o escribe el nombre del taller..." style="width:100%; background:#0d0d0d; color:white; border:1px solid #333; border-radius: 15px; padding: 12px; margin: 10px 0 20px 0; outline:none;">
+            <datalist id="talleres-list">
+              ${talleres.map(t => `<option value="${t.nombre}">`).join('')}
+            </datalist>
+
+            <label style="color:var(--primary-color); font-weight:700; font-size:0.85rem; text-transform:uppercase;">2. Nivel de Satisfacción</label>
+            <div class="star-rating-action" id="starRatingContainer" style="display: flex; gap: 15px; margin: 15px 0; font-size: 2.2rem; color: #333;">
+              <i class="fas fa-star clickable-star" data-val="1" style="cursor:pointer;"></i>
+              <i class="fas fa-star clickable-star" data-val="2" style="cursor:pointer;"></i>
+              <i class="fas fa-star clickable-star" data-val="3" style="cursor:pointer;"></i>
+              <i class="fas fa-star clickable-star" data-val="4" style="cursor:pointer;"></i>
+              <i class="fas fa-star clickable-star" data-val="5" style="cursor:pointer;"></i>
+            </div>
+            
+            <label style="color:var(--primary-color); font-weight:700; font-size:0.85rem; text-transform:uppercase; display:block; margin-top:20px;">3. ¿Qué destacarías?</label>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; margin:15px 0;">
+              <span class="feedback-chip" onclick="this.classList.toggle('active')">Rapidez</span>
+              <span class="feedback-chip" onclick="this.classList.toggle('active')">Precio Justo</span>
+              <span class="feedback-chip" onclick="this.classList.toggle('active')">Calidad Repuestos</span>
+              <span class="feedback-chip" onclick="this.classList.toggle('active')">Atención</span>
+              <span class="feedback-chip" onclick="this.classList.toggle('active')">Limpieza</span>
+            </div>
+
+            <label style="color:var(--primary-color); font-weight:700; font-size:0.85rem; text-transform:uppercase; display:block; margin-top:20px;">4. Comentarios adicionales</label>
+            <textarea id="sugerenciaTexto" rows="3" placeholder="Describe tu experiencia, reparaciones realizadas o tu opinión..." 
+              style="width:100%; background:#0d0d0d; color:white; border:1px solid #333; border-radius: 18px; padding: 15px; margin-top:10px; outline:none; resize:none;"></textarea>
+            
+            <button class="btn-primary" style="margin-top: 25px; width:100%; justify-content:center; padding:15px;" id="submitFeedback">
+              <i class="fas fa-paper-plane"></i> Publicar Reseña Verificada
+            </button>
+          </div>
+          
+          <div style="background:rgba(255,140,26,0.05); border-radius: 24px; padding: 18px; border: 1px solid rgba(255,77,0,0.1);">
+            <i class="fas fa-comment-dots"></i> <strong>Opinión destacada:</strong> "Excelente, encontré repuestos originales rápido y el diagnóstico fue preciso. MechaniApp me ahorró tiempo" – Laura M.
+          </div>
+          <p style="margin-top: 20px;"><i class="fas fa-chart-simple"></i> Sistema de estrellas + reseñas verificadas mejoran la transparencia y confianza.</p>
+        </div>
+      `;
+    },
+
+    render() {
+      const container = document.getElementById('dynamicContent');
+      if (!container) return;
+
+      const renderers = {
+        'cerca': this.renderCerca,
+        'especialidades': this.renderEspecialidades,
+        'historial': this.renderHistorial,
+        'ai-diagnostico': this.renderAI,
+        'notificaciones': this.renderNotificaciones,
+        'sugerencias': this.renderSugerencias
+      };
+
+      const renderer = renderers[this.activeModuleTab];
+      if (renderer) renderer.call(this, container);
+    },
+
+    cacheDOM() {
+      this.modal = document.getElementById('loginModal');
+      this.userNameDisplay = document.getElementById('userNameDisplay');
+      this.userRoleSpan = document.getElementById('userRoleSpan');
+      this.avatarIcon = document.getElementById('avatarIcon');
+      this.navTabs = document.querySelectorAll('.tab-btn');
+    },
+
+    bindEvents() {
+      document.getElementById('userAccountBtn').addEventListener('click', () => {
+        if (this.userSession.logged) {
+          if (confirm("¿Deseas cerrar sesión?")) {
+            this.logout();
+          }
+        } else {
+          this.modal.style.display = 'flex';
+        }
+      });
+
+      document.getElementById('doLoginBtn').addEventListener('click', () => this.login());
+      document.getElementById('closeModalBtn').addEventListener('click', () => this.modal.style.display = 'none');
+      
+      document.getElementById('chatBtn').addEventListener('click', () => this.toggleChat());
+      document.getElementById('closeChatUI').addEventListener('click', () => this.toggleChat());
+      document.getElementById('sendChatMsgBtn').addEventListener('click', () => this.handleSendMessage());
+      document.getElementById('chatInputText').addEventListener('keypress', (e) => { if(e.key === 'Enter') this.handleSendMessage(); });
+      
+      // Delegación de eventos para los tabs
+      document.getElementById('mainNav').addEventListener('click', (e) => {
+        const btn = e.target.closest('.tab-btn');
+        if (btn) {
+          this.activeModuleTab = btn.dataset.module;
+          this.navTabs.forEach(t => t.classList.remove('active'));
+          btn.classList.add('active');
+          this.render();
+        }
+      });
+
+      // Delegación de eventos para botones dinámicos
+      document.getElementById('dynamicContent').addEventListener('click', (e) => {
+        const target = e.target;
+        if (target.closest('.action-agendar')) {
+          const nombre = target.closest('.btn-group').dataset.taller;
+          actionAgendar(nombre);
+        }
+        if (target.closest('.action-pay')) {
+          const nombre = target.closest('.btn-group').dataset.taller;
+          this.processPayment(nombre);
+        }
+        if (target.closest('.action-estado')) {
+          const nombre = target.closest('.btn-group').dataset.taller;
+          actionSeguimiento(nombre);
+        }
+        // Manejo de estrellas mejorado
+        const star = target.closest('.clickable-star');
+        if (star) {
+          const val = parseInt(star.dataset.val);
+          const container = document.getElementById('starRatingContainer');
+          const stars = container.querySelectorAll('.fas.fa-star');
+          stars.forEach((s, idx) => {
+            s.style.color = (idx < val) ? 'var(--primary-color)' : '#333';
+          });
+          this.selectedRating = val;
+        }
+        if (target.id === 'submitFeedback') {
+          this.enviarSugerencia();
+        }
+        if (target.closest('.btn-info-taller')) {
+          alert(target.dataset.info);
+        }
+      });
+    },
+
+    toggleChat() {
+      const chat = document.getElementById('chatContainer');
+      const isVisible = chat.style.display === 'flex';
+      chat.style.display = isVisible ? 'none' : 'flex';
+      if (!isVisible && document.getElementById('chatMessages').children.length === 0) {
+        this.addChatBubble("bot", "¡Hola! Soy tu asistente de MechaniApp. ¿En qué puedo ayudarte hoy?");
+      }
+      this.trackEvent("Chat_Toggle");
+    },
+
+    handleSendMessage() {
+      const input = document.getElementById('chatInputText');
+      const text = input.value.trim();
+      if (!text) return;
+
+      this.addChatBubble("user", text);
+      input.value = '';
+
+      // Simular respuesta básica
+      setTimeout(() => {
+        const response = this.getChatBotResponse(text.toLowerCase());
+        this.addChatBubble("bot", response);
+      }, 800);
+    },
+
+    addChatBubble(sender, text) {
+      const container = document.getElementById('chatMessages');
+      const bubble = document.createElement('div');
+      bubble.className = `chat-bubble ${sender}`;
+      bubble.innerText = text;
+      container.appendChild(bubble);
+      container.scrollTop = container.scrollHeight;
+    },
+
+    getChatBotResponse(input) {
+      if (input.includes("precio") || input.includes("cuanto cuesta") || input.includes("valor")) {
+        return "Los costos varían según el taller y el tipo de repuesto. 💸 Te sugiero revisar tus 'Notificaciones' para ver cotizaciones activas o agendar una cita para obtener un presupuesto formal.";
+      }
+      if (input.includes("cita") || input.includes("agendar") || input.includes("turno")) {
+        return "¡Claro! 🗓️ Puedes reservar tu espacio desde la pestaña 'Cerca de ti'. Solo elige el taller de tu preferencia y presiona 'Agendar cita'.";
+      }
+      if (input.includes("hola") || input.includes("buenos dias") || input.includes("buenas tardes")) {
+        return "¡Hola! 👋 Soy MechaniBot. ¿Buscas un taller confiable o necesitas ayuda con un diagnóstico para tu vehículo?";
+      }
+      if (input.includes("falla") || input.includes("problema") || input.includes("daño")) {
+        return "Parece que tienes un inconveniente técnico. 🔧 Te recomiendo usar nuestro módulo de 'IA Diagnóstico' para obtener una evaluación preliminar basada en síntomas.";
+      }
+      if (input.includes("ayuda") || input.includes("soporte")) {
+        return "Estoy aquí para apoyarte. Puedo ayudarte a: \n1. Localizar talleres cercanos. 📍\n2. Realizar diagnósticos con IA. 🤖\n3. Ver tu historial de servicios. 📋\n4. Realizar pagos seguros. 💳";
+      }
+      return "No estoy seguro de haber entendido bien. 🤔 ¿Podrías darme más detalles? También puedes contactar directamente a un taller desde su perfil para una atención personalizada.";
+    },
+
+    login() {
+      const username = document.getElementById('loginUser').value.trim();
+      if (!username) return showToastMsg("❌ Ingresa un usuario", 2000);
+      
+      let role = username.toLowerCase().match(/mecanico|taller|mec/) ? "Taller" : "Cliente";
+      this.userSession = { logged: true, name: username, role: role };
+      this.updateUI();
+      this.modal.style.display = 'none';
+      showToastMsg(`¡Bienvenido ${username}!`, 2000);
+      this.trackEvent("User_Login");
+    },
+
+    socialAuth(provider) {
+      showToastMsg(`🔑 Conectando con ${provider} (Firebase Auth)...`, 3000);
+    },
+
+    processPayment(tallerNombre) {
+      if (!this.userSession.logged) {
+        this.modal.style.display = 'flex';
+        return showToastMsg("❌ Inicia sesión para continuar con el pago", 3000);
+      }
+      this.selectedTaller = tallerNombre;
+      document.getElementById('paymentTarget').innerText = `Taller: ${tallerNombre}`;
+      document.getElementById('paymentModal').style.display = 'flex';
+      document.getElementById('paymentFormContainer').style.display = 'none';
+      document.getElementById('confirmPaymentBtn').style.display = 'none';
+      this.trackEvent("Payment_Screen_Open");
+    },
+
+    selectPaymentMethod(method) {
+      const container = document.getElementById('paymentFormContainer');
+      const confirmBtn = document.getElementById('confirmPaymentBtn');
+      container.style.display = 'block';
+      confirmBtn.style.display = 'flex';
+      
+      // Actualizar visual de selección
+      document.querySelectorAll('.payment-method-card').forEach(c => c.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+
+      let html = "";
+      switch(method) {
+        case 'card':
+          html = `
+            <div class="input-field"><input type="text" placeholder="Número de tarjeta"></div>
+            <div style="display:flex; gap:10px;">
+              <div class="input-field"><input type="text" placeholder="MM/AA"></div>
+              <div class="input-field"><input type="text" placeholder="CVV"></div>
+            </div>
+            <div class="input-field"><input type="text" placeholder="Nombre del titular"></div>
+          `;
+          break;
+        case 'nequi':
+        case 'daviplata':
+          html = `<div class="input-field"><label>Número celular asociado</label><input type="number" placeholder="3xx xxx xxxx"></div>
+                  <p style="font-size:0.7rem; color:#666;">Recibirás una notificación en tu app para confirmar el pago.</p>`;
+          break;
+        case 'addi':
+          html = `<div class="input-field"><input type="text" placeholder="Número de cédula"></div>
+                  <p style="font-size:0.7rem; color:#666;">Te redirigiremos a Addi para validar tu crédito en 2 minutos.</p>`;
+          break;
+        case 'efectivo':
+          html = `<p>Generaremos un código para que pagues en cualquier punto <strong>Efecty o SuRed</strong>.</p>
+                  <div style="background:#ddd; padding:10px; text-align:center; font-family:monospace; border-radius:10px; margin-top:10px;">REF: 9988-7766-5544</div>`;
+          break;
+      }
+      container.innerHTML = html;
+      
+      confirmBtn.onclick = () => {
+        confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+        confirmBtn.disabled = true;
+        setTimeout(() => {
+          document.getElementById('paymentModal').style.display = 'none';
+          confirmBtn.innerHTML = '<i class="fas fa-check-circle"></i> Confirmar y Pagar';
+          confirmBtn.disabled = false;
+          showToastMsg(`✅ Pago exitoso a ${this.selectedTaller}. ¡Gracias!`, 4000);
+          
+          // Notificación de pago
+          notificacionesData.unshift({
+            id: Date.now(), taller: this.selectedTaller, tipo: "Pago", texto: "Hemos recibido tu pago correctamente.", fecha: "Ahora", icono: "fa-check-circle", status: "completado"
+          });
+          this.updateUI();
+        }, 2500);
+      };
+    },
+
+    trackEvent(name) {
+      console.log(`[Analytics] Evento: ${name}`);
+    },
+
+    logout() {
+      this.userSession = { logged: false, name: "Invitado", role: "Sin autenticar" };
+      this.updateUI();
+      showToastMsg("Sesión cerrada", 1500);
+    },
+
+    updateUI() {
+      this.userNameDisplay.innerText = this.userSession.name;
+      this.userRoleSpan.innerText = this.userSession.logged ? `👤 ${this.userSession.role}` : "inicia sesión";
+      this.avatarIcon.innerHTML = this.userSession.logged ? '<i class="fas fa-user-check"></i>' : '<i class="fas fa-user-astronaut"></i>';
+      this.updateNotifBadge();
+    },
+
+    updateNotifBadge() {
+      const notifTab = document.querySelector('[data-module="notificaciones"]');
+      if (!notifTab) return;
+      
+      const pendingCount = notificacionesData.filter(n => n.status === 'pendiente').length;
+      let badge = notifTab.querySelector('.tab-badge');
+      
+      if (pendingCount > 0) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'tab-badge';
+          badge.style.cssText = 'background:#ef4444; color:white; border-radius:50%; padding:2px 6px; font-size:10px; margin-left:5px; font-weight:bold;';
+          notifTab.appendChild(badge);
+        }
+        badge.innerText = pendingCount;
+      } else if (badge) {
+        badge.remove();
+      }
+    }
+  };
+
+  function showToastMsg(msg, duration) {
+    document.querySelector('.toast-message')?.remove();
+    const toast = document.createElement('div');
+    toast.className = 'toast-message';
+    toast.innerHTML = `<i class="fas fa-bell"></i> ${msg}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), duration);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => App.init());
+</script>
+</body>
+</html>
